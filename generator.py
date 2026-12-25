@@ -135,6 +135,43 @@ class Hunyuan3DMultiviewGenerator:
         mesh.export(output_path)
         return output_path
 
+	def generate(self, model_input, params=None, progress_cb=None, cancel_evt=None):
+        import tempfile
+
+        params = params or {}
+        if progress_cb:
+            progress_cb(10, "Preparando imágenes...")
+
+        # Crear una ruta temporal en el workspace para guardar el .glb generado
+        out_dir = Path(self.workspace_dir) if self.workspace_dir else Path(tempfile.gettempdir())
+        out_dir.mkdir(parents=True, exist_ok=True)
+        output_path = str(out_dir / "hunyuan3d_mv_output.glb")
+
+        num_inference_steps = int(params.get("num_inference_steps", 30))
+        octree_resolution = int(params.get("octree_resolution", 380))
+        guidance_scale = float(params.get("guidance_scale", 5.0))
+        seed = params.get("seed", -1)
+        if seed is not None and int(seed) < 0:
+            seed = None
+
+        if progress_cb:
+            progress_cb(30, "Generando malla 3D...")
+
+        result_path = self.run(
+            images=model_input,
+            output_path=output_path,
+            num_inference_steps=num_inference_steps,
+            guidance_scale=guidance_scale,
+            octree_resolution=octree_resolution,
+            generate_texture=params.get("generate_texture", True),
+            seed=seed,
+        )
+
+        if progress_cb:
+            progress_cb(100, "Completado")
+
+        return result_path
+
 
 def get_generator():
     return Hunyuan3DMultiviewGenerator()
